@@ -1,4 +1,4 @@
-name: Deploy quiz to GitHub Pages
+name: Deploy study site to GitHub Pages
 
 on:
   push:
@@ -22,9 +22,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r quiz/. _site/
+          python3 tools/build_jokbo.py
+          cp jokbo.html 족보.txt _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./quiz
+          path: ./_site
       - id: deployment
         uses: actions/deploy-pages@v4

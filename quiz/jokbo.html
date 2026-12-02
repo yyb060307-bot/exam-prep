@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이상심리학 족보 퀴즈 (난이도별)</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --ink:#222; --sub:#666; --line:#dde1ea; --accent:#3b6fd8; --ok:#2e9d5b; --ng:#d64545; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; font-size: .95rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin: 6px 0 14px; }
+  .chip { border:1px solid var(--line); background:#fff; padding:7px 12px; border-radius:999px; cursor:pointer; font-size:.9rem; }
+  .chip.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .btn { background: var(--accent); color:#fff; border:0; padding: 10px 18px; border-radius: 8px; cursor:pointer; font-size: 1rem; }
+  .btn.ghost { background:#fff; color: var(--accent); border:1px solid var(--accent); }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .meta { display:flex; justify-content:space-between; font-size:.85rem; color:var(--sub); margin-bottom: 8px; }
+  .bar { height: 6px; background: #e6e9f2; border-radius: 4px; overflow:hidden; margin-bottom: 14px; }
+  .bar > div { height:100%; background: var(--accent); transition: width .2s; }
+  .q { font-size: 1.1rem; font-weight: 600; margin: 4px 0 14px; white-space: pre-line; }
+  .opt { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:8px; padding:11px 14px; margin-bottom:8px; cursor:pointer; font-size: .98rem; font-family: inherit; color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background:#e7f6ee; border-color: var(--ok); }
+  .opt.wrong { background:#fbe9e9; border-color: var(--ng); }
+  .num { display:inline-block; min-width: 20px; color: var(--sub); margin-right: 6px; }
+  .exp { margin-top: 12px; padding: 12px 14px; background:#f3f6fd; border-left: 4px solid var(--accent); border-radius: 6px; font-size: .95rem; display:none; white-space: pre-line; }
+  .exp.show { display:block; }
+  .exp.ok { border-color: var(--ok); background:#eef9f2; }
+  .exp.ng { border-color: var(--ng); background:#fdf1f1; }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top: 16px; gap: 8px; flex-wrap: wrap; }
+  .tag { display:inline-block; font-size:.75rem; background:#eef1f8; color:var(--sub); padding:2px 8px; border-radius:4px; margin-right:6px; }
+  .wrong-item { border-top: 1px solid var(--line); padding: 12px 0; }
+  .wrong-item:first-child { border-top: 0; }
+  .big { font-size: 2.4rem; font-weight: 700; margin: 8px 0; }
+  table { width:100%; border-collapse: collapse; font-size:.95rem; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align:left; }
+  .hidden { display:none !important; }
+  .hint { font-size: .8rem; color: var(--sub); margin-top: 10px; }
+  label.check { font-size: .95rem; display:flex; align-items:center; gap:6px; cursor:pointer; }
+  footer { color: var(--sub); font-size: .8rem; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>이상심리학 족보 퀴즈</h1>
+  <p class="lead">족보에 나온 주제를 바탕으로 재구성한 문제입니다. 난이도(하·중·상)를 골라 풀 수 있습니다.</p>
+
+  <!-- 설정 화면 -->
+  <div id="setup" class="card">
+    <strong>난이도</strong>
+    <div class="row" id="levelChips"></div>
+    <strong>범위</strong>
+    <div class="row" id="chapterChips"></div>
+    <strong>문항 수</strong>
+    <div class="row" id="countChips"></div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="shuffleQ" checked> 문제 순서 섞기</label>
+      <label class="check"><input type="checkbox" id="shuffleO" checked> 보기 순서 섞기</label>
+    </div>
+    <button class="btn" id="startBtn">시작하기</button>
+    <div class="hint" id="poolInfo"></div>
+  </div>
+
+  <!-- 문제 화면 -->
+  <div id="quiz" class="card hidden">
+    <div class="meta"><span id="progressText"></span><span id="scoreText"></span></div>
+    <div class="bar"><div id="progressBar" style="width:0"></div></div>
+    <div><span class="tag" id="chTag"></span><span class="tag" id="lvTag"></span></div>
+    <div class="q" id="qText"></div>
+    <div id="options"></div>
+    <div class="exp" id="exp"></div>
+    <div class="actions">
+      <button class="btn ghost" id="quitBtn">그만두기</button>
+      <button class="btn" id="nextBtn" disabled>다음 →</button>
+    </div>
+    <div class="hint">단축키: 숫자 1~4로 선택, Enter로 다음 문제</div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result" class="card hidden">
+    <strong>결과</strong>
+    <div class="big" id="resultScore"></div>
+    <table id="chapterTable"></table>
+    <div class="actions">
+      <button class="btn" id="retryWrongBtn">틀린 문제만 다시 풀기</button>
+      <button class="btn ghost" id="homeBtn">처음으로</button>
+    </div>
+    <h3 style="margin-top:22px">틀린 문제 복습</h3>
+    <div id="wrongList"></div>
+  </div>
+
+  <footer>출처: 족보 메모(주제만 참고, 문제는 재구성) 및 노션 「이상심리학」 4~8장 노트. 9장 미포함.</footer>
+</div>
+
+<script>
+// ch: 장, d: 난이도(1=하, 2=중, 3=상), q: 문제, c: 보기, a: 정답 인덱스, e: 해설
+const CHAPTERS = [
+  { id: "all", label: "전체" },
+  { id: "4-1", label: "4-1" },
+  { id: "4-2", label: "4-2" },
+  { id: "5", label: "5" },
+  { id: "6", label: "6" },
+  { id: "7", label: "7" },
+  { id: "8", label: "8" },
+];
+const LEVELS = [
+  { id: "all", label: "전체" },
+  { id: 1, label: "하" },
+  { id: 2, label: "중" },
+  { id: 3, label: "상" },
+];
+const LEVEL_NAME = { 1: "하", 2: "중", 3: "상" };
+
+const QUESTIONS = [
+  // ===== 하 =====
+  { ch: "4-1", d: 1, q: "양육자에게 짜증이나 공포 반응을 보이고 타인에게 사회적으로 무반응한 위축된 대인관계를 보이는 장애는?",
+    c: ["반응성 애착장애", "탈억제성 사회적 유대감 장애", "적응장애", "지속성 애도장애"], a: 0,
+    e: "반응성 애착장애입니다. 양육 외상 때문에 생후 9개월 이후 발생하며, 5세 이전에 시작됩니다." },
+  { ch: "4-1", d: 1, q: "낯선 성인에게 주저 없이 다가가 지나치게 친밀하게 행동하는 것이 핵심인 장애는?",
+    c: ["반응성 애착장애", "탈억제성 사회적 유대감 장애", "외상후 스트레스 장애", "적응장애"], a: 1,
+    e: "탈억제성 사회적 유대감 장애입니다. 반응성 애착장애(억제형)와 달리 과도하게 친밀한 것이 특징입니다." },
+  { ch: "4-1", d: 1, q: "외상 사건 이후 3일 이상 1개월 미만 동안 증상이 나타나는 장애는?",
+    c: ["급성 스트레스 장애", "외상후 스트레스 장애", "적응장애", "해리성 정체감 장애"], a: 0,
+    e: "급성 스트레스 장애입니다. 1개월 이상 지속되면 PTSD로 전환될 수 있습니다." },
+  { ch: "6", d: 1, q: "조현병 증상이 매우 경미하고 짧게 나타나며, 현실검증력은 양호한 상태는?",
+    c: ["약화된 정신병 증후군", "조현형 성격장애", "조현양상장애", "망상장애"], a: 0,
+    e: "약화된 정신병 증후군입니다. DSM-5에 새로 추가되었고, 조기 개입이 필요한 상태입니다." },
+  { ch: "6", d: 1, q: "친밀한 관계에 무관심하고, 감정 표현이 부족하며, 은둔하는 성격 특성을 보이는 성격장애는?",
+    c: ["조현성 성격장애", "회피성 성격장애", "의존성 성격장애", "자기애성 성격장애"], a: 0,
+    e: "조현성 성격장애입니다. 부정적 평가에 대한 예민성과 부적절감이 핵심인 회피성과 구분하세요." },
+  { ch: "7", d: 1, q: "부정적 평가에 대한 예민성과 부적절감이 핵심이며, 대인관계를 회피하는 성격장애는?",
+    c: ["회피성 성격장애", "조현성 성격장애", "조현형 성격장애", "연극성 성격장애"], a: 0,
+    e: "회피성 성격장애입니다. 사회적 불안과 수치심이 중심 감정이며 C군에 속합니다." },
+  { ch: "7", d: 1, q: "타인의 관심을 끌기 위한 과도한 감정 표현과 극적인 행동이 핵심인 성격장애는?",
+    c: ["연극성 성격장애", "자기애성 성격장애", "편집성 성격장애", "강박성 성격장애"], a: 0,
+    e: "연극성 성격장애입니다. 자기애성은 웅대한 자기상과 찬사 욕구, 공감 결여가 핵심입니다." },
+  { ch: "8", d: 1, q: "실제 건강 문제가 크지 않은데도 심각한 질병에 걸렸다는 집착과 공포가 6개월 이상 지속되는 장애는?",
+    c: ["질병불안장애", "신체증상장애", "기능성 신경학적 증상장애", "인위성 장애"], a: 0,
+    e: "질병불안장애입니다. 반복 검사를 받는 진료 추구형과 병원을 피하는 회피형이 있습니다." },
+  { ch: "5", d: 1, q: "제1형 양극성 장애 진단에 필요한 조증 삽화의 최소 지속 기간은?",
+    c: ["하루", "4일", "1주일", "1개월"], a: 2,
+    e: "1주일 이상입니다. 경조증은 최소 4일 이상이며, 완전한 조증 삽화가 없는 것이 제2형의 특징입니다." },
+  { ch: "5", d: 1, q: "주요우울장애 진단에서 우울 기분이나 흥미 상실 중 최소 무엇이 반드시 포함되어야 하는가?",
+    c: ["식욕 변화", "수면 변화", "지속적인 우울 기분 또는 흥미 상실 중 하나 이상", "자살 계획"], a: 2,
+    e: "9가지 증상 중 5개 이상이 2주 이상 나타나야 하며, 그중 우울 기분 또는 흥미·즐거움의 상실이 반드시 포함되어야 합니다." },
+  { ch: "4-2", d: 1, q: "자신의 신상에 대한 기억을 잃지만 세상에 대한 지식은 유지하며 주거지를 떠나 방랑하는 장애는?",
+    c: ["해리성 기억상실증", "해리성 둔주", "이인증", "해리성 정체감 장애"], a: 1,
+    e: "해리성 둔주입니다. 회복은 갑자기 일어나고, 회복 후 둔주 기간의 일은 기억하지 못합니다." },
+  { ch: "8", d: 1, q: "신체증상 관련 장애 중 '꾀병'과 '인위성 장애'의 차이로 옳은 것은?",
+    c: ["꾀병은 뚜렷한 현실적 이득이 목적이고, 인위성 장애는 환자 역할 자체가 목적이다", "꾀병은 정신질환이고 인위성 장애는 신체질환이다", "꾀병은 아동만, 인위성 장애는 성인만 나타난다", "둘 다 현실적 이득이 목적이다"], a: 0,
+    e: "꾀병은 목적을 이루면 증상을 중단하고, 인위성 장애는 환자 역할을 하려는 심리적 소망이 동기입니다." },
+
+  // ===== 중 =====
+  { ch: "8", d: 2, q: "사소한 신체 감각을 심각한 질병으로 잘못 해석하는 인지적 오류의 이름은?",
+    c: ["신체적 질병으로의 귀인 오류", "주의 결핍", "해리", "투사"], a: 0,
+    e: "신체적 질병으로의 귀인 오류입니다. 주의편향, 신체 감각의 증폭 지각과 함께 신체증상 장애의 인지적 입장에서 강조됩니다." },
+  { ch: "5", d: 2, q: "우울의 원인을 긍정적 강화의 상실과 혐오적 경험의 증가로 설명한 행동주의 학자는?",
+    c: ["Lewinsohn", "Beck", "Seligman", "Freud"], a: 0,
+    e: "Lewinsohn입니다. 긍정적 강화가 줄고 불쾌한 경험이 늘면 우울이 생긴다고 보았습니다." },
+  { ch: "5", d: 2, q: "자신의 행동과 무관하게 부정적 결과가 생긴다는 학습으로 우울이 생긴다는 이론을 제시한 학자는?",
+    c: ["Seligman", "Lewinsohn", "Janoff-Bulman", "Horwitz"], a: 0,
+    e: "Seligman의 학습된 무기력 이론입니다. 이후 귀인이론(Abramson 등)으로 발전하여 증상의 강도와 만성화를 설명합니다." },
+  { ch: "6", d: 2, q: "증상이 발생한 뒤 하류계층으로 이동하게 된다는 가설은?",
+    c: ["사회적 선택설", "사회적 유발설", "이중구속 이론", "도파민 가설"], a: 0,
+    e: "사회적 선택설입니다. 사회적 유발설은 부당한 대우와 스트레스가 발병을 부른다고 봅니다. 두 가설 모두 부분적으로 지지됩니다." },
+  { ch: "6", d: 2, q: "환각과 망상은 조현병의 어떤 증상 유형에 속하는가?",
+    c: ["양성 증상", "음성 증상", "긴장증적 행동", "인지 기능 저하"], a: 0,
+    e: "양성 증상입니다. 정상인에게 없는 증상이 나타나는 것이며, 약물로 호전되기 쉽습니다." },
+  { ch: "6", d: 2, q: "조현병의 음성 증상이 점점 악화되는 원인으로 가장 많이 언급되는 것은?",
+    c: ["측두엽 세포 소멸 등 뇌의 구조적 변화", "일시적인 스트레스 반응", "과도한 세로토닌 분비", "가족의 이중구속"], a: 0,
+    e: "측두엽 세포 소멸 등 뇌의 구조적 변화와 관련되며, 양성 증상과 달리 약물로 잘 호전되지 않습니다." },
+  { ch: "4-1", d: 2, q: "Foa의 정서적 처리 이론에서 외상과 관련된 부정적 정보들이 연결된 기억 구조를 무엇이라 하는가?",
+    c: ["공포 기억구조", "정서 억제 구조", "인지 삼제", "이중 기억 구조"], a: 0,
+    e: "공포 기억구조입니다. 사소한 단서가 이 구조를 활성화하면 회피 증상이 나타나며, 반복적 노출로 해결합니다." },
+  { ch: "4-2", d: 2, q: "심한 심리적 충격을 받은 사건에 대해 자서전적 정보를 선택적으로 기억하지 못하는 상태를 무엇이라 하는가?",
+    c: ["심인성 기억상실", "건망증", "해리성 둔주", "이인증"], a: 0,
+    e: "심인성 기억상실입니다. 건망증이나 일시적 망각과 달리, 심리적 고통을 피하려는 방어로 생깁니다." },
+  { ch: "4-1", d: 2, q: "사별 이후 12개월 이상 지속되는 강렬한 그리움과 집착, 정체감 혼란 등이 특징인 장애는?",
+    c: ["지속성 애도 장애", "급성 스트레스 장애", "적응장애", "반응성 애착장애"], a: 0,
+    e: "지속성 애도 장애입니다. 고인에 대한 정서적 의존과 갑작스럽거나 폭력적인 죽음이 주요 위험 요인입니다." },
+  { ch: "5", d: 2, q: "파괴적 기분조절곤란 장애(DMDD)의 진단 연령과 시작 시기는?",
+    c: ["6~18세, 10세 이전 시작", "성인 이후 시작", "4~6세 시작", "30세 이후 시작"], a: 0,
+    e: "6~18세이며, 10세 이전에 시작되고, 매주 평균 3회 이상의 분노 폭발이 12개월 이상 지속되어야 합니다." },
+  { ch: "8", d: 2, q: "기능성 신경학적 증상장애(전환장애)의 발생 특징으로 옳은 것은?",
+    c: ["여자가 남자보다 2~3배 더 흔하고, 아동·청소년에게 더 흔하다", "남자가 여자보다 훨씬 많다", "성인 후기에만 나타난다", "성차가 전혀 없다"], a: 0,
+    e: "여자가 2~3배 더 흔하고, 아동·청소년에게 더 흔합니다. 증상은 2주 이내에 완화되지만 재발 경향이 있습니다." },
+
+  // ===== 상 =====
+  { ch: "6", d: 3, q: "관계망상과 마술적 사고 같은 인지적 왜곡이 있으면서 친구가 직계가족 외에는 거의 없는 성격장애는?",
+    c: ["조현형 성격장애", "조현성 성격장애", "회피성 성격장애", "편집성 성격장애"], a: 0,
+    e: "조현형 성격장애입니다. 대인관계 철수, 인지·지각 왜곡, 기이한 행동이 특징이며 조현병 스펙트럼에도 걸쳐 있습니다." },
+  { ch: "6", d: 3, q: "조현병 증상과 기분 삽화가 함께 나타나며, 기분 삽화가 없을 때도 망상이나 환각이 최소 2주 이상 지속되는 장애는?",
+    c: ["조현정동장애", "조현양상장애", "단기 정신병적 장애", "망상장애"], a: 0,
+    e: "조현정동장애입니다. 조현병과 기분장애 둘 다에 맞지 않는 경우를 위한 경계 진단이기도 합니다." },
+  { ch: "6", d: 3, q: "조현병 진단의 지속 기간 6개월에 포함되는 기간으로 옳은 것은?",
+    c: ["전구기, 활성기, 관해기 모두", "활성기만", "관해기를 제외한 나머지", "1개월 이상의 활성기만"], a: 0,
+    e: "전구기, 1개월 이상의 활성기, 관해기를 모두 포함하여 장애 징후가 6개월 이상 지속되어야 합니다." },
+  { ch: "6", d: 3, q: "'나에 관한 일이 아닌데 나와 연결되어 있다'고 믿는 망상의 유형은?",
+    c: ["관계망상", "애정망상", "신체망상", "과대망상"], a: 0,
+    e: "관계망상입니다. 주변의 사건이나 대화, 방송 내용 등을 자신과 관련된 것으로 해석합니다." },
+  { ch: "4-1", d: 3, q: "PTSD와 급성 스트레스 장애(ASD)를 가르는 기간 기준으로 옳은 것은?",
+    c: ["ASD는 외상 후 0~28일에 발병하고 지속이 3일~1개월 이내, PTSD는 외상 후 최소 1개월 이후", "ASD는 6개월 이상 지속, PTSD는 1주일 이내", "둘의 기간 기준은 같다", "ASD는 성인에게만 나타난다"], a: 0,
+    e: "ASD는 발병 0~28일, 지속 3일~1개월 이내이고, PTSD는 1개월 이상 지속되는 것이 기준입니다." },
+  { ch: "4-2", d: 3, q: "기능성 신경학적 증상장애와 신체증상장애를 감별하는 핵심 기준은?",
+    c: ["수의적 운동·감각 기능 이상이 신경학적 질환과 불일치해야 한다", "과도한 걱정이 6개월 이상 있어야 한다", "증상이 항상 통증이어야 한다", "증상이 2주 이내에 사라져야 한다"], a: 0,
+    e: "전환장애는 증상과 의학적 상태의 불일치가 진단에 필요하며, 신체증상장애는 과도한 사고·감정·행동이 중심입니다." },
+  { ch: "5", d: 3, q: "경조증과 경우울증이 번갈아 나타나며, 2년 이상 주요 우울·조증 삽화가 한 번도 없는 장애는?",
+    c: ["순환감정장애", "제2형 양극성 장애", "지속성 우울장애", "월경 전 불쾌감 장애"], a: 0,
+    e: "순환감정장애입니다. 증상이 없는 기간이 2개월 이하여야 하며, 주요 삽화를 경험한 적이 없어야 합니다." },
+  { ch: "5", d: 3, q: "제1형 양극성 장애 환자에게서 자살 위험이 특히 높은 시기는?",
+    c: ["우울에서 조증으로 전환되는 시기", "조증이 가장 안정된 시기", "입원 기간 중 항상", "치료 종료 후 1년이 지난 시기"], a: 0,
+    e: "우울에서 조증으로 전환되는 시기입니다. 환자의 25% 이상이 자살을 시도한다고 알려져 있어 장기간의 기분안정제 치료가 중요합니다." },
+  { ch: "7", d: 3, q: "강박성 성격장애와 강박장애를 구분할 때, 강박성 성격장애의 특징으로 옳은 것은?",
+    c: ["자신의 의지에 따라 행동하는 성격 문제이며, 완벽주의와 인색함이 특징이다", "강박사고가 자신의 의지와 무관하게 반복된다", "불안장애의 하위유형이다", "대부분 강박행동 없이 불안만 나타난다"], a: 0,
+    e: "강박성 성격장애는 성격 특성이고, 강박장애는 불안을 기반으로 한 불안장애의 하위유형입니다." },
+  { ch: "7", d: 3, q: "경계선 성격장애에서 '천사 아니면 악마'처럼 중간이 없는 사고를 무엇이라 하며, 이를 교정하는 방법은?",
+    c: ["흑백논리적 사고, 연속선상의 의미 해석으로 교정", "과잉일반화, 독심술로 교정", "의미 축소, 강화로 교정", "투사, 해석으로 교정"], a: 0,
+    e: "흑백논리적 사고입니다. 인지행동치료에서는 이를 연속선상의 의미로 바꾸는 훈련을 합니다." },
+  { ch: "8", d: 3, q: "질병불안장애를 치료할 때 약물치료로 제시되는 계열과, 가장 중요한 심리치료 요소로 옳은 것은?",
+    c: ["SSRI 계열 항우울제, 인지행동치료", "2세대 항정신병 약물, 전기충격치료", "바비튜레이트 계열, 최면치료", "모노아민 산화효소 억제제, 정신분석만"], a: 0,
+    e: "SSRI 계열 항우울제가 걱정을 줄이는 데 효과적이며, 인지행동치료에서는 신체감각 해석에 도전하고 병원 방문을 줄입니다." },
+];
+
+// ---------- 상태 ----------
+let state = { pool: [], pos: 0, order: [], answered: false, picked: null, results: [], shuffleO: true, wrongPool: [] };
+let selLevel = "all";
+let selChapter = "all";
+let selCount = "10";
+
+const $ = (s) => document.querySelector(s);
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+// ---------- 설정 화면 ----------
+function renderSetup() {
+  const lvBox = $("#levelChips");
+  lvBox.innerHTML = "";
+  LEVELS.forEach((lv) => {
+    const b = el("button", "chip" + (lv.id === selLevel ? " on" : ""), lv.label);
+    b.onclick = () => { selLevel = lv.id; renderSetup(); };
+    lvBox.appendChild(b);
+  });
+  const chipBox = $("#chapterChips");
+  chipBox.innerHTML = "";
+  CHAPTERS.forEach((ch) => {
+    const b = el("button", "chip" + (ch.id === selChapter ? " on" : ""), ch.label);
+    b.onclick = () => { selChapter = ch.id; renderSetup(); };
+    chipBox.appendChild(b);
+  });
+  const countBox = $("#countChips");
+  countBox.innerHTML = "";
+  [["10", "10문항"], ["20", "20문항"], ["all", "전체"]].forEach(([v, label]) => {
+    const b = el("button", "chip" + (v === selCount ? " on" : ""), label);
+    b.onclick = () => { selCount = v; renderSetup(); };
+    countBox.appendChild(b);
+  });
+  updatePoolInfo();
+}
+function filteredIndices() {
+  return QUESTIONS.map((q, i) => i).filter((i) => {
+    const q = QUESTIONS[i];
+    return (selChapter === "all" || q.ch === selChapter) && (selLevel === "all" || q.d === selLevel);
+  });
+}
+function updatePoolInfo() {
+  $("#poolInfo").textContent = `선택한 범위 문제 수: ${filteredIndices().length}개`;
+}
+
+// ---------- 퀴즈 진행 ----------
+function startQuiz(pool, shuffleO) {
+  state = { pool, pos: 0, order: [], answered: false, picked: null, results: [], shuffleO, wrongPool: [] };
+  $("#setup").classList.add("hidden");
+  $("#result").classList.add("hidden");
+  $("#quiz").classList.remove("hidden");
+  showQuestion();
+}
+
+function startFromSetup() {
+  let pool = filteredIndices();
+  if ($("#shuffleQ").checked) pool = shuffle(pool);
+  if (selCount !== "all") pool = pool.slice(0, Number(selCount));
+  if (pool.length === 0) return;
+  startQuiz(pool, $("#shuffleO").checked);
+}
+
+function showQuestion() {
+  const qi = state.pool[state.pos];
+  const q = QUESTIONS[qi];
+  state.answered = false;
+  state.picked = null;
+  state.order = state.shuffleO ? shuffle(q.c.map((_, i) => i)) : q.c.map((_, i) => i);
+
+  $("#progressText").textContent = `${state.pos + 1} / ${state.pool.length}`;
+  const correctSoFar = state.results.filter((r) => r.correct).length;
+  $("#scoreText").textContent = state.results.length ? `정답 ${correctSoFar} / ${state.results.length}` : "";
+  $("#progressBar").style.width = `${(state.pos / state.pool.length) * 100}%`;
+  $("#chTag").textContent = "[" + q.ch + "장]";
+  $("#lvTag").textContent = "난이도 " + LEVEL_NAME[q.d];
+  $("#qText").textContent = q.q;
+
+  const box = $("#options");
+  box.innerHTML = "";
+  state.order.forEach((origIdx, dispIdx) => {
+    const b = el("button", "opt");
+    b.dataset.idx = origIdx;
+    b.appendChild(el("span", "num", `${dispIdx + 1}.`));
+    b.appendChild(document.createTextNode(q.c[origIdx]));
+    b.onclick = () => pick(origIdx);
+    box.appendChild(b);
+  });
+  const exp = $("#exp");
+  exp.className = "exp";
+  exp.textContent = "";
+  $("#nextBtn").disabled = true;
+  $("#nextBtn").textContent = state.pos === state.pool.length - 1 ? "결과 보기 →" : "다음 →";
+}
+
+function pick(origIdx) {
+  if (state.answered) return;
+  const q = QUESTIONS[state.pool[state.pos]];
+  state.answered = true;
+  state.picked = origIdx;
+  const correct = origIdx === q.a;
+  state.results.push({ qi: state.pool[state.pos], correct, picked: origIdx });
+
+  document.querySelectorAll("#options .opt").forEach((b) => {
+    b.disabled = true;
+    const idx = Number(b.dataset.idx);
+    if (idx === q.a) b.classList.add("correct");
+    else if (idx === origIdx) b.classList.add("wrong");
+  });
+  const exp = $("#exp");
+  exp.className = "exp show " + (correct ? "ok" : "ng");
+  exp.textContent = (correct ? "✅ 정답!" : "❌ 오답. 정답: " + q.c[q.a]) + "\n\n" + q.e;
+  $("#nextBtn").disabled = false;
+  $("#nextBtn").focus();
+  $("#scoreText").textContent = `정답 ${state.results.filter((r) => r.correct).length} / ${state.results.length}`;
+}
+
+function nextQuestion() {
+  if (!state.answered) return;
+  if (state.pos < state.pool.length - 1) {
+    state.pos++;
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+// ---------- 결과 ----------
+function showResult() {
+  $("#quiz").classList.add("hidden");
+  $("#result").classList.remove("hidden");
+  const total = state.results.length;
+  const right = state.results.filter((r) => r.correct).length;
+  $("#resultScore").textContent = `${right} / ${total}  (${total ? Math.round((right / total) * 100) : 0}점)`;
+
+  const table = $("#chapterTable");
+  table.innerHTML = "";
+  const head = el("tr");
+  ["구분", "정답", "문항"].forEach((h) => head.appendChild(el("th", null, h)));
+  table.appendChild(head);
+  const groups = {};
+  state.results.forEach((r) => {
+    const q = QUESTIONS[r.qi];
+    [["장 " + q.ch, q.ch], ["난이도 " + LEVEL_NAME[q.d], "lv" + q.d]].forEach(([label, key]) => {
+      groups[key] = groups[key] || { label, n: 0, ok: 0 };
+      groups[key].n++;
+      if (r.correct) groups[key].ok++;
+    });
+  });
+  Object.values(groups).forEach((g) => {
+    const tr = el("tr");
+    tr.appendChild(el("td", null, g.label));
+    tr.appendChild(el("td", null, `${g.ok}`));
+    tr.appendChild(el("td", null, `${g.n}`));
+    table.appendChild(tr);
+  });
+
+  const wrongs = state.results.filter((r) => !r.correct);
+  const list = $("#wrongList");
+  list.innerHTML = "";
+  if (wrongs.length === 0) list.appendChild(el("p", null, "모든 문제를 맞혔습니다. 👏"));
+  wrongs.forEach((r) => {
+    const q = QUESTIONS[r.qi];
+    const item = el("div", "wrong-item");
+    item.appendChild(el("span", "tag", q.ch + "장"));
+    item.appendChild(el("span", "tag", "난이도 " + LEVEL_NAME[q.d]));
+    item.appendChild(el("div", "q", q.q));
+    item.appendChild(el("div", null, "내 답: " + q.c[r.picked]));
+    item.appendChild(el("div", null, "정답: " + q.c[q.a]));
+    item.appendChild(el("div", "exp show", q.e));
+    list.appendChild(item);
+  });
+  $("#retryWrongBtn").disabled = wrongs.length === 0;
+  state.wrongPool = wrongs.map((r) => r.qi);
+}
+
+function retryWrong() {
+  const pool = shuffle([...new Set(state.wrongPool)]);
+  if (pool.length) startQuiz(pool, state.shuffleO);
+}
+
+function goHome() {
+  $("#result").classList.add("hidden");
+  $("#quiz").classList.add("hidden");
+  $("#setup").classList.remove("hidden");
+  renderSetup();
+}
+
+// ---------- 이벤트 ----------
+$("#startBtn").onclick = startFromSetup;
+$("#nextBtn").onclick = nextQuestion;
+$("#quitBtn").onclick = () => { if (state.results.length) showResult(); else goHome(); };
+$("#retryWrongBtn").onclick = retryWrong;
+$("#homeBtn").onclick = goHome;
+
+document.addEventListener("keydown", (e) => {
+  if ($("#quiz").classList.contains("hidden")) return;
+  if (e.key === "Enter" && state.answered) { e.preventDefault(); nextQuestion(); return; }
+  if (!state.answered && /^[1-9]$/.test(e.key)) {
+    const q = QUESTIONS[state.pool[state.pos]];
+    const n = Number(e.key) - 1;
+    if (n < q.c.length) pick(state.order[n]);
+  }
+});
+
+renderSetup();
+</script>
+</body>
+</html>
