@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이상심리학 인터랙티브 퀴즈 (4-1 ~ 8장)</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --ink:#222; --sub:#666; --line:#dde1ea; --accent:#3b6fd8; --ok:#2e9d5b; --ng:#d64545; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; font-size: .95rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin: 6px 0 14px; }
+  .chip { border:1px solid var(--line); background:#fff; padding:7px 12px; border-radius:999px; cursor:pointer; font-size:.9rem; }
+  .chip.on { background: var(--accent); color:#fff; border-color: var(--accent); }
+  .btn { background: var(--accent); color:#fff; border:0; padding: 10px 18px; border-radius: 8px; cursor:pointer; font-size: 1rem; }
+  .btn.ghost { background:#fff; color: var(--accent); border:1px solid var(--accent); }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .meta { display:flex; justify-content:space-between; font-size:.85rem; color:var(--sub); margin-bottom: 8px; }
+  .bar { height: 6px; background: #e6e9f2; border-radius: 4px; overflow:hidden; margin-bottom: 14px; }
+  .bar > div { height:100%; background: var(--accent); transition: width .2s; }
+  .q { font-size: 1.1rem; font-weight: 600; margin: 4px 0 14px; white-space: pre-line; }
+  .opt { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:8px; padding:11px 14px; margin-bottom:8px; cursor:pointer; font-size: .98rem; font-family: inherit; color: var(--ink); }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background:#e7f6ee; border-color: var(--ok); }
+  .opt.wrong { background:#fbe9e9; border-color: var(--ng); }
+  .num { display:inline-block; min-width: 20px; color: var(--sub); margin-right: 6px; }
+  .exp { margin-top: 12px; padding: 12px 14px; background:#f3f6fd; border-left: 4px solid var(--accent); border-radius: 6px; font-size: .95rem; display:none; }
+  .exp.show { display:block; }
+  .exp.ok { border-color: var(--ok); background:#eef9f2; }
+  .exp.ng { border-color: var(--ng); background:#fdf1f1; }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top: 16px; gap: 8px; flex-wrap: wrap; }
+  .tag { display:inline-block; font-size:.75rem; background:#eef1f8; color:var(--sub); padding:2px 8px; border-radius:4px; margin-right:6px; }
+  .wrong-item { border-top: 1px solid var(--line); padding: 12px 0; }
+  .wrong-item:first-child { border-top: 0; }
+  .big { font-size: 2.4rem; font-weight: 700; margin: 8px 0; }
+  table { width:100%; border-collapse: collapse; font-size:.95rem; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align:left; }
+  .hidden { display:none !important; }
+  .hint { font-size: .8rem; color: var(--sub); margin-top: 10px; }
+  label.check { font-size: .95rem; display:flex; align-items:center; gap:6px; cursor:pointer; }
+  select { padding: 6px 10px; border-radius: 6px; border:1px solid var(--line); font-size: .95rem; }
+  footer { color: var(--sub); font-size: .8rem; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>이상심리학 인터랙티브 퀴즈</h1>
+  <p class="lead">4장(외상·해리) · 5장(우울·양극성) · 6장(조현병 스펙트럼) · 7장(성격장애) · 8장(신체증상) — 전반적인 개념 익히기용</p>
+
+  <!-- 설정 화면 -->
+  <div id="setup" class="card">
+    <strong>범위 선택</strong>
+    <div class="row" id="chapterChips"></div>
+    <strong>문항 수</strong>
+    <div class="row" id="countChips"></div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="shuffleQ" checked> 문제 순서 섞기</label>
+      <label class="check"><input type="checkbox" id="shuffleO" checked> 보기 순서 섞기</label>
+    </div>
+    <button class="btn" id="startBtn">시작하기</button>
+    <div class="hint" id="poolInfo"></div>
+  </div>
+
+  <!-- 문제 화면 -->
+  <div id="quiz" class="card hidden">
+    <div class="meta"><span id="progressText"></span><span id="scoreText"></span></div>
+    <div class="bar"><div id="progressBar" style="width:0"></div></div>
+    <div><span class="tag" id="chTag"></span></div>
+    <div class="q" id="qText"></div>
+    <div id="options"></div>
+    <div class="exp" id="exp"></div>
+    <div class="actions">
+      <button class="btn ghost" id="quitBtn">그만두기</button>
+      <button class="btn" id="nextBtn" disabled>다음 →</button>
+    </div>
+    <div class="hint">단축키: 숫자 1~4로 선택, Enter로 다음 문제</div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result" class="card hidden">
+    <strong>결과</strong>
+    <div class="big" id="resultScore"></div>
+    <table id="chapterTable"></table>
+    <div class="actions">
+      <button class="btn" id="retryWrongBtn">틀린 문제만 다시 풀기</button>
+      <button class="btn ghost" id="homeBtn">처음으로</button>
+    </div>
+    <h3 style="margin-top:22px">틀린 문제 복습</h3>
+    <div id="wrongList"></div>
+  </div>
+
+  <footer>출처: 노션 「이상심리학」 4-1·4-2·5·6·7·8장 페이지 및 로컬 강의노트(권석만 『현대이상심리학』 기반). 9장은 아직 포함하지 않았습니다.</footer>
+</div>
+
+<script>
+// ---------- 문제 데이터 ----------
+// ch: 장 구분, q: 문제, c: 보기, a: 정답 보기 인덱스(0부터), e: 해설
+const CHAPTERS = [
+  { id: "all", label: "전체" },
+  { id: "4-1", label: "4-1 외상후 스트레스·적응" },
+  { id: "4-2", label: "4-2 해리장애" },
+  { id: "5", label: "5 우울·양극성" },
+  { id: "6", label: "6 조현병 스펙트럼" },
+  { id: "7", label: "7 성격장애" },
+  { id: "8", label: "8 신체증상 관련" },
+];
+
+const QUESTIONS = [
+  // ---- 4-1 외상후 스트레스 장애 / 급성스트레스 / 애도 / 애착 / 적응 ----
+  { ch: "4-1", q: "DSM-5 PTSD 진단에서 '외상 사건 이후 인지와 감정의 부정적 변화(D 기준)'는 7가지 증상 중 몇 개 이상 나타나야 하는가?",
+    c: ["1개", "2개", "3개", "5개"], a: 1,
+    e: "D 기준은 7가지 중 2개 이상입니다. 침투(B)는 5개 중 1개 이상, 회피(C)는 2개 중 1개 이상, 각성·반응 변화(E)는 6개 중 2개 이상입니다." },
+  { ch: "4-1", q: "급성 스트레스 장애(ASD)의 증상 지속 기간은?",
+    c: ["3일 미만", "3일 이상 1개월 미만", "1개월 이상 3개월 미만", "6개월 이상"], a: 1,
+    e: "3일 이상 1개월 미만입니다. 증상이 1개월 이상 지속되면 PTSD로 전환되며, ASD 환자의 약 50%가 PTSD로 진전됩니다." },
+  { ch: "4-1", q: "학대나 방임처럼 정서적으로 밀접하고 의존도 높은 관계에서 입은 심리적 상처를 무엇이라 하는가?",
+    c: ["인간 외적 외상", "대인관계적 외상", "애착 외상", "일회적 외상"], a: 2,
+    e: "애착 외상(Attachment Trauma)입니다. 지진·태풍 같은 자연재해는 인간 외적 외상, 전쟁·폭행 등 타인의 고의적 행동은 대인관계적 외상입니다." },
+  { ch: "4-1", q: "Janoff-Bulman의 '박살난 가정 이론'이 제시하는 기본 신념에 해당하지 않는 것은?",
+    c: ["세상은 우호적이고 안전하다", "세상은 합리적이고 공정하다", "나는 가치 있는 존재다", "나는 언제나 통제력을 가진다"], a: 3,
+    e: "세 가지 기본 신념은 ① 세상의 우호성, ② 세상의 합리성, ③ 자신의 가치입니다. 외상은 이 신념들을 흔들어 놓으며, 신념이 경직될수록 취약합니다." },
+  { ch: "4-1", q: "Horwitz의 외상 경험 정보처리 5단계 중 침투 증상과 회피 반응이 교대로 나타나는 단계는?",
+    c: ["절규 단계", "회피 단계", "동요 단계", "통합 단계"], a: 2,
+    e: "동요 단계입니다. 절규(충격) → 회피(부인·마비) → 동요(침투와 회피의 교대, PTSD) → 전이(기존 신념과 통합) → 통합 순서입니다." },
+  { ch: "4-1", q: "Foa의 정서적 처리 이론에서, 사소한 단서가 '공포 기억구조'를 활성화시킬 때 이를 해결하기 위해 제시되는 핵심 방법은?",
+    c: ["약물로 기억을 차단한다", "반복적 노출을 통해 둔감화하고 회피를 줄인다", "과거 기억을 의식적으로 억압한다", "최면으로 기억을 회복한다"], a: 1,
+    e: "반복적 노출을 통한 둔감화와 회피 감소입니다. 외상과 관련된 공포 정보가 기존 기억구조에 통합되면 유능감이 회복됩니다." },
+  { ch: "4-1", q: "다음 중 PTSD의 '심리치료'에 해당하지 않는 것은?",
+    c: ["지속적 노출법", "인지처리치료", "안구운동 둔감화 및 재처리(EMDR)", "삼환계 항우울제"], a: 3,
+    e: "삼환계 항우울제와 SSRI는 약물치료입니다. 지속적 노출법, 인지처리치료, EMDR은 심리치료 기법입니다." },
+  { ch: "4-1", q: "[O/X] 적응장애(Adjustment Disorder)는 스트레스 요인이나 그 결과가 사라진 뒤 6개월 이상 증상이 지속되지 않는 것이 특징이다.",
+    c: ["O (맞다)", "X (틀리다)"], a: 0,
+    e: "맞습니다. 적응장애는 스트레스 사건 후 3개월 이내에 증상이 나타나며, 스트레스가 사라지면 6개월 이상 지속되지 않는 것이 기준입니다." },
+
+  // ---- 4-2 해리장애 ----
+  { ch: "4-2", q: "해리장애의 원인으로 가장 적절한 설명은?",
+    c: ["뇌손상이나 신체 질병", "견디기 힘든 외상적 경험이나 심리적 충격", "유전적 결함만", "호르몬 불균형"], a: 1,
+    e: "해리 증상은 견디기 힘든 외상이나 심리적 충격에 의해 생기며, 뇌손상이나 신체 질병과는 관련이 없습니다." },
+  { ch: "4-2", q: "해리성 정체감 장애(DID)의 특징으로 옳은 것은?",
+    c: ["두 개 이상의 성격상태가 나타나는 정체감의 분열이 있다", "남성에게 3~9배 더 흔하다", "대부분 한 번의 치료로 완전히 사라진다", "일상 사건에 대한 기억 공백은 나타나지 않는다"], a: 0,
+    e: "두 개 이상의 성격상태(정체감 분열)와 기억 공백이 핵심입니다. 여성에게 3~9배 더 흔하며, 만성적이고 재발 경향이 높습니다." },
+  { ch: "4-2", q: "해리성 정체감 장애의 가장 주된 치료법은?",
+    c: ["바비튜레이트 계열 약물치료", "심리치료(여러 인격의 통합을 목표로 함)", "전기충격요법", "최면치료 단독 사용"], a: 1,
+    e: "심리치료가 가장 주된 치료입니다. 최면은 억압된 갈등을 의식으로 올리기 위한 보조적 방법이며, 치료 목표는 여러 인격을 통합하여 적응 기능을 높이는 것입니다." },
+  { ch: "4-2", q: "자신에 대한 기억(자서전적 정보)은 잃으면서 주거지를 떠나 방랑하는 행동을 보이는 장애는?",
+    c: ["해리성 기억상실증", "해리성 둔주", "이인증/비현실감 장애", "해리성 정체감 장애"], a: 1,
+    e: "해리성 둔주입니다. 기억상실과 함께 방랑하지만 세상에 대한 지식은 유지하며, 회복은 갑자기 일어나고 회복 후 둔주 기간의 일은 기억하지 못합니다." },
+  { ch: "4-2", q: "이인증/비현실감 장애의 특징으로 옳은 것은?",
+    c: ["현실검증력이 심하게 손상된다", "다른 해리장애와 달리 기억장애가 수반되지 않는다", "망상과 환각이 주된 증상이다", "최면치료가 가장 효과적인 치료다"], a: 1,
+    e: "이인증이나 비현실감을 경험하는 동안에도 현실검증력은 유지되며, 기억장애가 수반되지 않는 것이 다른 해리장애와의 차이입니다." },
+  { ch: "4-2", q: "이인증(depersonalization)에 대한 인지적 입장의 설명으로 옳은 것은?",
+    c: ["낯설음은 불안을 막는 심리적 방어다", "일시적 이인증을 파국적으로 잘못 귀인하면서 불안이 커진다", "과거 외상이 무의식에 억압되어 있다", "뇌의 도파민 과다가 원인이다"], a: 1,
+    e: "인지적 입장에서는 현재 경험과 과거 경험을 통합하지 못하는 재인의 실패와, 일시적 이인증 증상에 대한 파국적 귀인을 문제로 봅니다." },
+
+  // ---- 5 우울장애와 양극성장애 ----
+  { ch: "5", q: "주요우울장애 진단을 위해 9가지 증상 중 5개 이상이 2주 이상 나타나야 한다. 이때 반드시 포함되어야 하는 것은?",
+    c: ["식욕 변화와 수면 변화", "지속적인 우울 기분 또는 흥미·즐거움의 현저한 저하 중 하나 이상", "자살 사고 또는 자살 시도", "정신운동성 초조 또는 지체"], a: 1,
+    e: "5개 중 적어도 하나는 '지속적인 우울 기분' 또는 '흥미·즐거움의 상실'이어야 합니다." },
+  { ch: "5", q: "단극성 우울증의 성차에 대한 설명으로 옳은 것은?",
+    c: ["남성이 여성보다 약 2배 흔하다", "여성이 남성보다 약 2배 흔하다", "성차가 전혀 없다", "사춘기 이후 남성에게만 나타난다"], a: 1,
+    e: "단극성 우울증은 여성이 약 2배 흔합니다. 반면 양극성 우울증은 성차가 없고, 사춘기 이전에는 우울장애에 성차가 없습니다." },
+  { ch: "5", q: "Abramson 등의 귀인이론에서 우울을 '만성화·장기화'시키는 귀인 차원은?",
+    c: ["내부성", "안정성", "전반성", "외부성"], a: 1,
+    e: "실패의 내부 귀인은 자존감 손상에, 안정적 귀인은 만성화·장기화에, 전반적 귀인은 우울의 일반화에 영향을 줍니다." },
+  { ch: "5", q: "Seligman의 학습된 무기력 이론에 따르면, 우울을 유발하는 핵심 경험은?",
+    c: ["보상을 많이 받는 경험", "자신의 행동과 무관하게 부정적 결과가 생긴다는 통제 불능의 학습", "사회적 지지를 받는 경험", "성취를 반복하는 경험"], a: 1,
+    e: "반복된 좌절로 '내가 할 수 있는 것은 없다'는 무력감이 학습되면서 우울이 생긴다는 이론입니다." },
+  { ch: "5", q: "Beck의 우울증 인지 삼제(cognitive triad)에 해당하지 않는 것은?",
+    c: ["자기", "세상", "미래", "과거"], a: 3,
+    e: "인지 삼제는 자기, 세상, 미래에 대한 부정적 생각입니다." },
+  { ch: "5", q: "'내 의견에 동의하지 않는 사람은 모두 적이다'라는 생각은 어떤 인지 오류에 해당하는가?",
+    c: ["과잉일반화", "흑백논리적 사고", "독심술", "개인화"], a: 1,
+    e: "이분법적으로 범주를 나누는 흑백논리적 사고입니다. 나머지 오류: 과잉일반화(한두 번 경험으로 일반화), 독심술(근거 없이 남의 마음 단정), 개인화(무관한 일을 자신과 연결)." },
+  { ch: "5", q: "우울장애의 정신분석적 설명에서 '분노의 내향화'란?",
+    c: ["애정 대상을 잃은 뒤 분노가 자신에게 향해 자기비난과 우울로 이어지는 것", "분노를 외부로 표출하여 해소하는 것", "분노가 의식적으로 완전히 조절되는 것", "타인에 대한 과도한 신뢰로 나타나는 것"], a: 0,
+    e: "애정 대상의 상실로 생긴 분노가 향할 대상이 사라지자 자신에게 향하고, 이것이 자기비난·죄책감·자존감 손상으로 이어져 우울이 됩니다." },
+  { ch: "5", q: "우울장애 약물치료에서 증상이 사라진 뒤에도 항우울제를 유지하는 기간으로 제시되는 것은?",
+    c: ["약 1개월", "적어도 약 5개월", "약 1년", "복용 불필요"], a: 1,
+    e: "증상이 사라진 후에도 적어도 5개월 정도는 유지치료로 복용하는 것이 권장됩니다." },
+  { ch: "5", q: "지속성 우울장애(기분저하증)의 성인 진단에 필요한 지속 기간은?",
+    c: ["2개월 이상", "6개월 이상", "2년 이상", "5년 이상"], a: 2,
+    e: "성인은 최소 2년 이상(아동·청소년은 1년 이상)입니다. 평생유병률은 3~6%이며, 주요우울장애의 15~25%가 지속성 우울장애로 발전합니다." },
+  { ch: "5", q: "월경 전 불쾌감장애(PMDD)의 진단 기준으로 옳은 것은?",
+    c: ["11가지 증상 중 5가지 이상이 대부분의 월경 주기마다 월경 시작 전 주에 나타난다", "월경 중에만 증상이 나타난다", "3가지 증상 중 1가지 이상이면 된다", "월경 후 2주 이내에만 증상이 나타난다"], a: 0,
+    e: "11가지 증상 중 5가지 이상이 월경 시작 전 주에 나타나며, 그중 정서적 불안정성·과민성·우울 기분·불안 중 하나 이상이 반드시 있어야 합니다." },
+  { ch: "5", q: "파괴적 기분조절곤란 장애(DMDD)에 대한 설명으로 옳은 것은?",
+    c: ["6~18세 아동·청소년이 10세 이전에 시작되어 심한 분노 폭발이 매주 평균 3회 이상, 12개월 이상 지속된다", "성인 이후에 처음 나타나며 연 1회 분노 폭발을 보인다", "4~6세에 시작되며 우울 기분이 필수다", "30세 이후에 발병한다"], a: 0,
+    e: "6~18세, 10세 이전 시작, 매주 평균 3회 이상의 분노 폭발이 12개월 이상 지속되는 것이 핵심입니다. 아동기 만성 짜증은 우울장애로 발전할 가능성이 있습니다." },
+  { ch: "5", q: "제1형 양극성 장애 진단에 필요한 것은?",
+    c: ["경조증 삽화만 1회 이상 경험", "조증 삽화(비정상적 고양 상태가 1주일 이상)를 1회 이상 경험", "우울 삽화만 반복 경험", "순환 기분이 2년 이상 지속"], a: 1,
+    e: "조증 삽화(1주일 이상)를 한 번 이상 경험해야 합니다. 조증과 우울이 교대로 나타나는 경우도 포함됩니다." },
+  { ch: "5", q: "제2형 양극성 장애의 진단 기준으로 옳은 것은?",
+    c: ["완전한 조증 삽화를 1회 이상 경험해야 한다", "명확한 경조증 삽화와 주요 우울 삽화가 있으며, 완전한 조증 삽화는 없어야 한다", "조증이 1주일 이상 지속되어야 한다", "우울 삽화 없이 경조증만 있어야 한다"], a: 1,
+    e: "경조증 삽화(최소 4일)와 주요 우울 삽화가 있으며, 완전한 조증 삽화는 경험하지 않는 것이 제2형의 핵심입니다." },
+  { ch: "5", q: "순환감정장애의 핵심 특징으로 옳은 것은?",
+    c: ["경조증과 경우울증이 교대로, 성인 기준 2년 이상 지속되며 주요 우울·조증 삽화는 없다", "한 번의 조증 삽화로 시작된다", "증상이 4일 이내에 소실된다", "월경 주기에 따라서만 나타난다"], a: 0,
+    e: "경조증과 경우울증이 2년 이상 번갈아 나타나고, 증상 없는 기간이 2개월을 넘지 않으며 주요 삽화는 한 번도 없어야 합니다." },
+  { ch: "5", q: "제1형 양극성 장애의 치료에서 특히 필수적으로 언급되는 것은?",
+    c: ["입원치료와 리튬 등 기분안정제의 장기 투여", "전기충격요법만 시행", "항불안제만 사용", "치료 없이 경과 관찰"], a: 0,
+    e: "제1형은 입원치료가 필수이며, 환자의 약 25%가 자살을 시도하므로 리튬 등 기분안정제를 장기간 사용하는 것이 중요합니다." },
+
+  // ---- 6 조현병 스펙트럼 ----
+  { ch: "6", q: "조현병 핵심 증상 중 2개 이상이 1개월 동안 나타나야 하는데, 이때 반드시 포함되어야 하는 것은?",
+    c: ["음성 증상", "긴장증적 행동", "망상, 환각, 혼란스러운 언어 중 하나 이상", "정서적 둔마"], a: 2,
+    e: "핵심 증상 1~3번(망상, 환각, 혼란스러운 언어) 중 1개는 반드시 있어야 합니다. 그 외 긴장증적 행동, 음성 증상이 추가로 인정됩니다." },
+  { ch: "6", q: "조현양상장애(Schizophreniform Disorder)의 증상 지속 기간은?",
+    c: ["하루 이상 1개월 이내", "1개월 이상 6개월 이내", "6개월 이상", "1년 이상"], a: 1,
+    e: "1개월 이상 6개월 이내입니다. 1개월 이내면 단기 정신병적 장애, 6개월이 넘으면 조현병으로 진단이 바뀝니다." },
+  { ch: "6", q: "다음 중 '음성 증상'에 해당하지 않는 것은?",
+    c: ["정서적 둔마", "무언어증", "무의욕증", "환청"], a: 3,
+    e: "음성 증상은 정상인이 가진 적응적 기능이 없어지는 증상(정서적 둔마, 무언어증, 무의욕증)입니다. 환청은 양성 증상입니다." },
+  { ch: "6", q: "조현병의 양성 증상과 가장 관련이 깊은 신경전달물질 가설은?",
+    c: ["세로토닌 가설", "도파민 가설", "GABA 가설", "아세틸콜린 가설"], a: 1,
+    e: "도파민 과다가 양성 증상과 관련이 있으며, 양성 증상은 약물로 호전되기 쉽습니다. 음성 증상은 측두엽 세포 소멸 등 구조적 변화와 관련되어 호전되기 어렵습니다." },
+  { ch: "6", q: "클로자핀(Clozapine)과 관련된 신경전달물질 두 가지로 옳은 것은?",
+    c: ["도파민과 세로토닌", "노르에피네프린과 아세틸콜린", "GABA와 글루타메이트", "엔도르핀과 아드레날린"], a: 0,
+    e: "클로자핀은 세로토닌과 도파민 모두에 영향을 주어 균형을 맞추는 약물로, 세로토닌-도파민 가설을 뒷받침합니다." },
+  { ch: "6", q: "가족의 '표현된 정서(Expressed Emotion)'가 높은 가정에서 나타나는 것은?",
+    c: ["재발률이 높다", "재발률이 낮다", "유전 가능성이 사라진다", "입원 기간이 0이 된다"], a: 0,
+    e: "가족 갈등, 과도한 감정표현·간섭, 분노표현이 많은 가정에서 재발률이 높게 나타납니다." },
+  { ch: "6", q: "조현병의 발병을 설명하는 '취약성-스트레스 모델'의 핵심은?",
+    c: ["생물학적 취약성과 환경적 스트레스의 상호작용", "유전만이 결정한다", "사회 계층만이 결정한다", "정신분석적 갈등만이 결정한다"], a: 0,
+    e: "생물학적·심리사회적 취약성과 스트레스가 함께 작용해 발병한다는 통합적 모델입니다." },
+  { ch: "6", q: "사회적 선택설(Social Selection Hypothesis)에 대한 설명으로 옳은 것은?",
+    c: ["스트레스가 많은 환경이 조현병을 유발한다", "증상 때문에 하류계층으로 이동하게 된다", "부모의 이중구속 때문에 생긴다", "뇌실이 커서 생긴다"], a: 1,
+    e: "사회적 선택설은 증상이 생겨 하류계층으로 이동한다고 보고, 사회적 유발설은 부당한 대우와 스트레스가 발병을 부른다고 봅니다. 두 가설 모두 부분적으로 지지됩니다." },
+  { ch: "6", q: "2세대 항정신병 약물(클로자핀, 리스페리돈 등)의 특징으로 강조되는 것은?",
+    c: ["추체외로 부작용이 전혀 없다", "음성 증상 개선 효과가 있다(클로자핀 등)", "조현병을 완치한다", "망상을 유발한다"], a: 1,
+    e: "1세대 약물은 도파민 억제로 추체외로 부작용(근육긴장, 떨림 등)이 많습니다. 2세대 약물, 특히 클로자핀은 음성 증상 개선 효과가 있다고 알려져 있습니다." },
+  { ch: "6", q: "망상장애(Delusional Disorder)에 대한 설명으로 옳은 것은?",
+    c: ["한 가지 이상의 망상이 1개월 이상 지속되지만 조현병 기준은 충족하지 않으며 적응 상태는 양호하다", "환각이 핵심 증상이다", "증상 기간은 1개월 미만이다", "음성 증상이 우세하다"], a: 0,
+    e: "망상이 핵심이며, 현실검증력과 적응 상태는 비교적 양호합니다. 치료는 치료자에 대한 불신이 있어 어렵기 때문에 관계 형성 후 약물과 심리치료를 병행합니다." },
+  { ch: "6", q: "망상의 하위 유형 중 '배우자나 연인이 부정을 저질렀다'는 믿음에 해당하는 것은?",
+    c: ["애정형", "과대형", "질투형", "신체형"], a: 2,
+    e: "질투형으로, 의처증·의부증이 여기에 해당합니다." },
+  { ch: "6", q: "조현정동장애의 정의로 옳은 것은?",
+    c: ["조현병 증상과 주요 우울 또는 조증 삽화가 함께 나타나는 경우", "조현병 증상이 1개월 미만으로 나타나는 경우", "성격 특성이 지속되는 경우", "신체 증상에 과도하게 집착하는 경우"], a: 0,
+    e: "조현병 증상(망상·환각)과 기분 삽화가 함께 나타나는 경우입니다. 조현병과 기분장애 둘 다에 들어맞지 않는 경우를 위한 경계 진단이기도 합니다." },
+  { ch: "6", q: "단기 정신병적 장애의 특징으로 옳은 것은?",
+    c: ["6개월 이상 지속된다", "하루 이상 1개월 이내로 나타나고 병전 상태로 완전히 회복된다", "항상 음성 증상이 우세하다", "치료 기간이 평생이다"], a: 1,
+    e: "하루 이상 1개월 이내, 심한 스트레스에 의해 급격히 발병하며 회복 후 병전 상태로 돌아가는 것이 특징입니다." },
+  { ch: "6", q: "DSM-5에 새롭게 추가된 조현병 스펙트럼 관련 진단명은?",
+    c: ["조현형 성격장애", "약화된 정신병 증후군", "단기 정신병적 장애", "망상장애"], a: 1,
+    e: "약화된 정신병 증후군은 현실검증력이 양호한 상태에서 증상이 약하게 나타나는 것으로, 조현병 발전 가능성이 있어 조기 개입의 필요성 때문에 DSM-5에 추가되었습니다." },
+
+  // ---- 7 성격장애 ----
+  { ch: "7", q: "DSM-5 성격장애의 특징으로 옳은 것은?",
+    c: ["청소년기(18세)나 성인기 초기에 시작되어 지속적으로 유지되며 고통이나 손상을 초래한다", "40대 이후 갑자기 나타난다", "일시적 상황에서만 나타난다", "반드시 5세 이전에 시작되어야 한다"], a: 0,
+    e: "행동양식이 경직되고 문화적 기대에서 현저히 벗어나며, 장기간 지속되어 중요한 생활 영역에서 고통이나 기능 저하를 일으킵니다." },
+  { ch: "7", q: "B군(극적·감정적·변덕스러운) 성격장애에 해당하지 않는 것은?",
+    c: ["반사회성", "연극성", "자기애성", "회피성"], a: 3,
+    e: "B군은 반사회성, 연극성, 자기애성, 경계선입니다. 회피성은 C군(불안하고 두려워하는)에 속합니다." },
+  { ch: "7", q: "편집성 성격장애의 핵심 특징은?",
+    c: ["타인에 대한 강한 불신과 의심, 적대적 태도", "감정 표현이 과도하고 관심 끌기 행동", "완벽주의와 질서에 대한 집착", "타인에게 지나치게 의존함"], a: 0,
+    e: "타인에 대한 기본적 신뢰가 부족하여 강한 불신과 의심, 적대감을 보입니다. 진단 기준은 9개 중 4개 이상입니다." },
+  { ch: "7", q: "조현성 성격장애와 조현형 성격장애의 차이로 옳은 것은?",
+    c: ["조현성은 관계에 대한 무관심과 감정 표현 부족, 조현형은 인지·지각 왜곡과 기이한 행동이 두드러진다", "둘 다 기이한 망상이 핵심이다", "조현성은 기이한 행동, 조현형은 관계 무관심이 특징이다", "둘 다 감정 표현이 과도하다"], a: 0,
+    e: "조현성은 은둔하며 정서 표현이 제한되고, 조현형은 관계망상적 사고·마술적 사고 등 인지적/지각적 왜곡과 기이한 행동이 특징이며 조현병 스펙트럼에도 걸쳐 있습니다." },
+  { ch: "7", q: "반사회성 성격장애의 진단과 관련해 옳은 것은?",
+    c: ["15세 이전에 품행장애 증거가 있어야 하며, 18세 이상의 성인에게 진단한다", "10세 이전부터 진단할 수 있다", "여성에게만 진단된다", "치료 후 반드시 사라진다"], a: 0,
+    e: "15세 이전 품행장애 증거가 필요하고 18세 이상 성인에게만 진단합니다. 남자의 평생 유병률이 약 3%, 여자는 약 1%입니다." },
+  { ch: "7", q: "반사회성 성격장애의 극단적 형태를 가리키는 용어는?",
+    c: ["사이코패스", "신경증", "히스테리", "자기애"], a: 0,
+    e: "반사회성 성격장애는 정신병질·사회병질과 거의 같은 의미로 쓰이며, 극단적 형태를 사이코패스라고 부릅니다." },
+  { ch: "7", q: "연극성 성격장애의 특징으로 옳은 것은?",
+    c: ["타인의 관심과 애정에 대한 과도한 욕구와 과장된 감정 표현", "완벽주의와 인색함", "타인과의 관계 회피와 수치심", "망상과 환각"], a: 0,
+    e: "관심 끌기 행동, 과도한 감정 표현, 피암시성, 대인관계의 과장된 인식이 특징입니다. DSM-II의 '히스테리성 성격장애'에서 이름이 바뀌었습니다." },
+  { ch: "7", q: "연극성 성격장애의 치료에서 치료자 의뢰와 관련해 권장되는 것은?",
+    c: ["이성 치료자가 적절하다", "동성 치료자에게 의뢰하는 것이 적절하다", "치료자를 자주 바꾼다", "집단 치료만 사용한다"], a: 1,
+    e: "과도한 인정 욕구와 유혹적 태도 때문에 동성의 치료자에게 의뢰하는 것이 적절하다고 봅니다." },
+  { ch: "7", q: "자기애성 성격장애에서 '내현적 자기애'란?",
+    c: ["겉으로 잘 드러나지 않지만 내면 깊숙이 자기애적 특성이 자리 잡은 경우", "자기애가 외부로 뚜렷하게 드러나는 경우", "자기애가 전혀 없는 경우", "자기애가 아동기에만 나타나는 경우"], a: 0,
+    e: "내현적 자기애는 겉으로 드러나지 않는 형태이고, 외현적 자기애는 진단 기준에 잘 부합하는 뚜렷한 형태입니다." },
+  { ch: "7", q: "자기애(narcissism)라는 용어의 유래가 된 인물은?",
+    c: ["나르시스", "프로메테우스", "오이디푸스", "헤르메스"], a: 0,
+    e: "호숫가에 비친 자신의 모습을 너무 사랑해 물에 빠져 죽었다는 그리스 신화 속 소년 목동 나르시스에서 유래했습니다." },
+  { ch: "7", q: "경계선 성격장애의 대표적인 인지적 오류는?",
+    c: ["흑백논리적 사고", "과잉일반화만 나타남", "독심술만 나타남", "의미 축소만 나타남"], a: 0,
+    e: "'천사 아니면 악마', '수용 아니면 거부' 같은 흑백논리입니다. 인지행동치료는 이를 연속선상의 의미해석으로 교정합니다." },
+  { ch: "7", q: "경계선 성격장애의 정신분석적 설명에서, 좋은 엄마상과 나쁜 엄마상을 분리해 인식하는 현상은?",
+    c: ["분열(splitting)", "투사", "반동형성", "억압"], a: 0,
+    e: "분열(splitting)입니다. 분리-개별화 과정의 갈등과 버림받음에 대한 공포가 배경으로 제시됩니다." },
+  { ch: "7", q: "경계선 성격장애의 성별 특징으로 옳은 것은?",
+    c: ["남성이 더 많다", "여성이 약 75%로 더 많다", "남녀 비율이 정확히 같다", "아동기에만 나타난다"], a: 1,
+    e: "여성이 약 75%로 더 많으며, 성인기 초기에 불안정성과 자해가 두드러지다가 중년기에 다소 안정되는 경향이 있습니다." },
+  { ch: "7", q: "강박성 성격장애와 강박장애의 차이로 옳은 것은?",
+    c: ["강박성 성격장애는 자신의 의지로 행동하는 성격 문제이고, 강박장애는 의지와 무관하게 강박사고·행동이 나타나는 불안장애의 하위유형이다", "둘은 완전히 같은 질환이다", "강박장애는 성격 특성이고 강박성 성격장애는 불안장애이다", "강박장애는 완벽주의와 인색함이 특징이다"], a: 0,
+    e: "두 장애는 비슷해 보이지만 다릅니다. 강박장애는 불안을 기반으로 한 불안장애이고, 강박성 성격장애는 완벽주의·통제·인색함 같은 성격 특성입니다." },
+  { ch: "7", q: "의존성 성격장애를 정신분석에서 설명할 때 제시되는 발달 단계는?",
+    c: ["구강기 고착", "항문기 고착", "남근기 고착", "잠복기 고착"], a: 0,
+    e: "의존성은 구강기에 고착된 결과로 설명되며, 적대감을 방어하기 위한 타협책이라고도 봅니다." },
+  { ch: "7", q: "회피성 성격장애의 치료 기법으로 가장 적절한 것은?",
+    c: ["사회적 상황에 점진적으로 노출하고 불안조절 훈련을 병행한다", "입원을 통한 격리", "약물만 사용한다", "정신분석적 해석 없이 지시만 한다"], a: 0,
+    e: "인지행동치료에서는 불안조절 훈련(긴장이완, 복식호흡), 점진적 노출, 대인관계 기술 훈련을 사용합니다." },
+  { ch: "7", q: "회피성 성격장애에서 정신분석적 입장이 주된 감정으로 보는 것은?",
+    c: ["수치심", "분노", "무관심", "기쁨"], a: 0,
+    e: "수치심을 피하려는 소망과 부정적 자아상이 핵심이며, 비판적이고 거부적인 부모의 양육태도가 배경으로 제시됩니다." },
+  { ch: "7", q: "성격장애 치료의 공통 원칙으로 가장 많이 제시되는 것은?",
+    c: ["개인 심리치료가 주된 치료 방법이다", "약물치료만으로 충분하다", "치료는 모두 1회로 끝난다", "치료 저항이 없다"], a: 0,
+    e: "성격장애는 뿌리 깊은 성격 문제라 치료 저항과 치료자와의 갈등이 생기기 쉬우며, 주된 치료는 개인 심리치료(정신분석, 인지행동, 심리도식치료 등)입니다." },
+
+  // ---- 8 신체증상 관련 장애 ----
+  { ch: "8", q: "신체증상장애(Somatic Symptom Disorder)의 진단 기준으로 옳은 것은?",
+    c: ["한 개 이상의 신체 증상으로 고통을 겪고, 과도한 걱정이 6개월 이상 지속된다", "신체 증상이 전혀 없어야 한다", "증상이 2주 이내에 사라진다", "의도적으로 꾀병을 부린다"], a: 0,
+    e: "한 개 이상의 신체 증상, 그에 대한 과도한 생각·불안·시간 투여, 그리고 6개월 이상의 지속이 핵심입니다." },
+  { ch: "8", q: "질병불안장애(Illness Anxiety Disorder)의 특징으로 옳은 것은?",
+    c: ["실제 건강 문제가 없거나 신체 증상이 경미한데도, 심각한 질병에 걸렸다는 집착과 공포가 6개월 이상 지속된다", "신체 증상이 뚜렷하고 신경학적 손상이 있다", "의도적으로 질병을 만들어낸다", "증상이 1주일 안에 사라진다"], a: 0,
+    e: "건강 문제가 크지 않은데도 질병에 대한 집착이 6개월 이상 지속되는 것이 핵심이며, 반복 검사를 받는 '진료 추구형'과 병원을 피하는 '회피형'이 있습니다." },
+  { ch: "8", q: "기능성 신경학적 증상장애(전환장애)의 진단에서 핵심이 되는 것은?",
+    c: ["수의적 운동·감각 기능의 이상이 확인된 신경학적·의학적 질환과 불일치한다", "증상이 통증만 있다", "의학적 검사에서 명확한 원인이 발견된다", "증상이 항상 6개월 이상 지속된다"], a: 0,
+    e: "신체 증상장애와 달리 전환장애는 증상과 의학적 상태 간의 불일치가 진단에 필요합니다. 의도적인 꾀병이 아니어야 합니다." },
+  { ch: "8", q: "기능성 신경학적 증상장애의 발생 특징으로 옳은 것은?",
+    c: ["여자가 남자보다 2~3배 더 흔하다", "남자가 여자보다 훨씬 많다", "성차가 전혀 없다", "성인 후기에만 나타난다"], a: 0,
+    e: "여자가 2~3배 더 흔하고, 아동·청소년에게 더 흔합니다. 증상은 2주 이내 완화되지만 재발하는 경향이 있습니다." },
+  { ch: "8", q: "꾀병(Malingering)과 인위성 장애의 가장 큰 차이는?",
+    c: ["꾀병은 뚜렷한 현실적 이득(책임 회피, 경제적 이득 등)이 목적이고, 인위성 장애는 환자 역할 자체를 원하는 심리적 소망이 동기다", "꾀병은 정신질환이고 인위성 장애는 신체질환이다", "꾀병은 아동에게만 나타난다", "인위성 장애는 현실적 이득이 뚜렷하다"], a: 0,
+    e: "꾀병은 특정 목적을 위해 증상을 만들고 목적이 달성되거나 필요가 없어지면 중단합니다. 인위성 장애는 현실적 이득 없이 환자 역할을 하려는 소망이 동기입니다." },
+  { ch: "8", q: "신체증상의 행동주의적 강화 요인 중 '이차적 이득'에 해당하지 않는 것은?",
+    c: ["타인의 동정과 관심을 얻음", "책임과 의무에서 벗어남", "경제적 이득(피해보상금 등)", "신체적 질병이 근본적으로 치유됨"], a: 3,
+    e: "이차적 이득은 증상으로 얻는 관심, 책임 회피, 금전적 이득, 타인 조정 등입니다. 질병의 치유는 이득이 아닙니다." },
+  { ch: "8", q: "한국인에게 특히 많이 언급되는 문화 특이적 신체화 표현으로, '신체화+우울+분노'가 결합된 것은?",
+    c: ["화병", "신경쇠약", "히스테리", "광장공포증"], a: 0,
+    e: "화병(Hwa-Byung)은 신체화, 우울, 분노가 결합된 형태로 설명되며, 부정 감정의 표현 억제와 관련이 깊습니다." },
+  { ch: "8", q: "질병불안장애의 치료에서 효과적인 약물 계열로 제시되는 것은?",
+    c: ["선택적 세로토닌 재흡수 억제제(SSRI) 계열 항우울제", "모노아민 산화효소 억제제", "바비튜레이트 계열 수면제", "2세대 항정신병 약물"], a: 0,
+    e: "SSRI 계열 항우울제가 우울이나 강박적 걱정을 줄이는 데 효과적이라고 제시됩니다. 심리치료(특히 인지행동치료)도 중요합니다." },
+  { ch: "8", q: "인위성 장애(Factitious Disorder)의 정신역동적 원인으로 가장 많이 언급되는 것은?",
+    c: ["어린 시절 부모로부터의 무시·방임·학대 경험", "고등 교육 과정", "유전적 질환의 존재", "과도한 칭찬"], a: 0,
+    e: "좌절된 의존 욕구와 부모-자녀 관계의 재구성 욕구, 무의식적 죄책감과 적대심이 배경으로 제시되며, 경계선 성격장애와 동반이환율이 높습니다." },
+  { ch: "8", q: "질병불안장애의 인지모델에서 핵심 악순환 과정으로 옳은 것은?",
+    c: ["신체감각을 실제보다 증폭해 지각 → 심각한 질병으로 잘못 해석 → 집착과 확인 행동 강화", "신체감각을 무시 → 질병이 저절로 치유됨", "사회적 지지 증가 → 증상 감소", "수면 증가 → 집중력 향상"], a: 0,
+    e: "신체 감각에 대한 선택적 주의와 파국적 해석이 집착과 반복 검사로 이어지고, 이것이 다시 신체 감각을 더 예민하게 만듭니다." }
+];
+
+// ---------- 상태 ----------
+let state = {
+  pool: [],       // 문제 인덱스 배열
+  pos: 0,         // 현재 위치
+  order: [],      // 현재 문제의 보기 표시 순서 (원래 인덱스)
+  answered: false,
+  picked: null,   // 원래 보기 인덱스
+  results: [],    // {qi, correct, picked}
+  shuffleO: true,
+};
+let selChapter = "all";
+let selCount = "10";
+
+const $ = (s) => document.querySelector(s);
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+// ---------- 설정 화면 ----------
+function renderSetup() {
+  const chipBox = $("#chapterChips");
+  chipBox.innerHTML = "";
+  CHAPTERS.forEach((ch) => {
+    const b = el("button", "chip" + (ch.id === selChapter ? " on" : ""), ch.label);
+    b.onclick = () => { selChapter = ch.id; renderSetup(); };
+    chipBox.appendChild(b);
+  });
+  const countBox = $("#countChips");
+  countBox.innerHTML = "";
+  [["10", "10문항"], ["20", "20문항"], ["all", "전체"]].forEach(([v, label]) => {
+    const b = el("button", "chip" + (v === selCount ? " on" : ""), label);
+    b.onclick = () => { selCount = v; renderSetup(); };
+    countBox.appendChild(b);
+  });
+  updatePoolInfo();
+}
+function filteredIndices() {
+  return QUESTIONS.map((q, i) => i).filter((i) => selChapter === "all" || QUESTIONS[i].ch === selChapter);
+}
+function updatePoolInfo() {
+  const n = filteredIndices().length;
+  $("#poolInfo").textContent = `선택한 범위 문제 수: ${n}개`;
+}
+
+// ---------- 퀴즈 진행 ----------
+function startQuiz(pool, shuffleO) {
+  state = { pool, pos: 0, order: [], answered: false, picked: null, results: [], shuffleO };
+  $("#setup").classList.add("hidden");
+  $("#result").classList.add("hidden");
+  $("#quiz").classList.remove("hidden");
+  showQuestion();
+}
+
+function startFromSetup() {
+  let pool = filteredIndices();
+  if ($("#shuffleQ").checked) pool = shuffle(pool);
+  if (selCount !== "all") pool = pool.slice(0, Number(selCount));
+  if (pool.length === 0) return;
+  startQuiz(pool, $("#shuffleO").checked);
+}
+
+function showQuestion() {
+  const qi = state.pool[state.pos];
+  const q = QUESTIONS[qi];
+  state.answered = false;
+  state.picked = null;
+  state.order = state.shuffleO ? shuffle(q.c.map((_, i) => i)) : q.c.map((_, i) => i);
+
+  $("#progressText").textContent = `${state.pos + 1} / ${state.pool.length}`;
+  const correctSoFar = state.results.filter((r) => r.correct).length;
+  $("#scoreText").textContent = state.results.length ? `정답 ${correctSoFar} / ${state.results.length}` : "";
+  $("#progressBar").style.width = `${(state.pos / state.pool.length) * 100}%`;
+  $("#chTag").textContent = "[" + (CHAPTERS.find((c) => c.id === q.ch) || {}).label + "]";
+  $("#qText").textContent = q.q;
+
+  const box = $("#options");
+  box.innerHTML = "";
+  state.order.forEach((origIdx, dispIdx) => {
+    const b = el("button", "opt");
+    b.dataset.idx = origIdx;
+    const num = el("span", "num", `${dispIdx + 1}.`);
+    b.appendChild(num);
+    b.appendChild(document.createTextNode(q.c[origIdx]));
+    b.onclick = () => pick(origIdx);
+    box.appendChild(b);
+  });
+  const exp = $("#exp");
+  exp.className = "exp";
+  exp.textContent = "";
+  $("#nextBtn").disabled = true;
+  $("#nextBtn").textContent = state.pos === state.pool.length - 1 ? "결과 보기 →" : "다음 →";
+}
+
+function pick(origIdx) {
+  if (state.answered) return;
+  const qi = state.pool[state.pos];
+  const q = QUESTIONS[qi];
+  state.answered = true;
+  state.picked = origIdx;
+  const correct = origIdx === q.a;
+  state.results.push({ qi, correct, picked: origIdx });
+
+  document.querySelectorAll("#options .opt").forEach((b) => {
+    b.disabled = true;
+    const idx = Number(b.dataset.idx);
+    if (idx === q.a) b.classList.add("correct");
+    else if (idx === origIdx) b.classList.add("wrong");
+  });
+  const exp = $("#exp");
+  exp.className = "exp show " + (correct ? "ok" : "ng");
+  exp.textContent = (correct ? "✅ 정답!  " : "❌ 오답. 정답: " + q.c[q.a] + "\n") + "\n" + q.e;
+  $("#nextBtn").disabled = false;
+  $("#nextBtn").focus();
+  $("#scoreText").textContent = `정답 ${state.results.filter((r) => r.correct).length} / ${state.results.length}`;
+}
+
+function nextQuestion() {
+  if (!state.answered) return;
+  if (state.pos < state.pool.length - 1) {
+    state.pos++;
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+// ---------- 결과 ----------
+function showResult() {
+  $("#quiz").classList.add("hidden");
+  $("#result").classList.remove("hidden");
+  const total = state.results.length;
+  const right = state.results.filter((r) => r.correct).length;
+  $("#resultScore").textContent = `${right} / ${total}  (${total ? Math.round((right / total) * 100) : 0}점)`;
+
+  // 챕터별 표
+  const table = $("#chapterTable");
+  table.innerHTML = "";
+  const head = el("tr");
+  ["범위", "정답", "문항"].forEach((h) => head.appendChild(el("th", null, h)));
+  table.appendChild(head);
+  const byCh = {};
+  state.results.forEach((r) => {
+    const ch = QUESTIONS[r.qi].ch;
+    byCh[ch] = byCh[ch] || { n: 0, ok: 0 };
+    byCh[ch].n++;
+    if (r.correct) byCh[ch].ok++;
+  });
+  Object.keys(byCh).forEach((ch) => {
+    const tr = el("tr");
+    const label = (CHAPTERS.find((c) => c.id === ch) || {}).label || ch;
+    tr.appendChild(el("td", null, label));
+    tr.appendChild(el("td", null, `${byCh[ch].ok}`));
+    tr.appendChild(el("td", null, `${byCh[ch].n}`));
+    table.appendChild(tr);
+  });
+
+  // 틀린 문제 목록
+  const wrongs = state.results.filter((r) => !r.correct);
+  const list = $("#wrongList");
+  list.innerHTML = "";
+  if (wrongs.length === 0) {
+    list.appendChild(el("p", null, "모든 문제를 맞혔습니다. 👏"));
+  }
+  wrongs.forEach((r) => {
+    const q = QUESTIONS[r.qi];
+    const item = el("div", "wrong-item");
+    item.appendChild(el("span", "tag", q.ch));
+    item.appendChild(el("div", "q", q.q));
+    item.appendChild(el("div", null, "내 답: " + q.c[r.picked]));
+    item.appendChild(el("div", null, "정답: " + q.c[q.a]));
+    item.appendChild(el("div", "exp show", q.e));
+    list.appendChild(item);
+  });
+  $("#retryWrongBtn").disabled = wrongs.length === 0;
+  state.wrongPool = wrongs.map((r) => r.qi);
+}
+
+function retryWrong() {
+  const pool = shuffle([...new Set(state.wrongPool)]);
+  if (pool.length) startQuiz(pool, state.shuffleO);
+}
+
+function goHome() {
+  $("#result").classList.add("hidden");
+  $("#quiz").classList.add("hidden");
+  $("#setup").classList.remove("hidden");
+  renderSetup();
+}
+
+// ---------- 이벤트 ----------
+$("#startBtn").onclick = startFromSetup;
+$("#nextBtn").onclick = nextQuestion;
+$("#quitBtn").onclick = () => { if (state.results.length) showResult(); else goHome(); };
+$("#retryWrongBtn").onclick = retryWrong;
+$("#homeBtn").onclick = goHome;
+
+document.addEventListener("keydown", (e) => {
+  if ($("#quiz").classList.contains("hidden")) return;
+  if (e.key === "Enter" && state.answered) { e.preventDefault(); nextQuestion(); return; }
+  if (!state.answered && /^[1-9]$/.test(e.key)) {
+    const q = QUESTIONS[state.pool[state.pos]];
+    const n = Number(e.key) - 1;
+    if (n < q.c.length) pick(state.order[n]);
+  }
+});
+
+renderSetup();
+</script>
+</body>
+</html>
