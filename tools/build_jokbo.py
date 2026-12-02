@@ -5,7 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "족보.txt")
-OUT = os.path.join(ROOT, "jokbo.html")
+OUT = os.path.join(ROOT, "jokbo-notes.html")
 
 
 def inline(s):
@@ -96,6 +96,7 @@ HTML = """<!DOCTYPE html>
   <p class="lead">{intro}</p>
   <div class="nav">
     <a class="btn" href="./">퀴즈 풀기</a>
+    <a class="btn ghost" href="jokbo.html">족보 퀴즈</a>
     <a class="btn ghost" href="족보.txt">원본 텍스트</a>
   </div>
   {body}

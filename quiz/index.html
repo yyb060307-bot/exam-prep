@@ -44,7 +44,7 @@
   label.check { font-size: .95rem; display:flex; align-items:center; gap:6px; cursor:pointer; }
   select { padding: 6px 10px; border-radius: 6px; border:1px solid var(--line); font-size: .95rem; }
   footer { color: var(--sub); font-size: .8rem; margin-top: 30px; }
-  .topnav { margin: -8px 0 18px; }
+  .topnav { margin: -8px 0 18px; display:flex; gap:8px; flex-wrap:wrap; }
   .topnav a { color: var(--accent); font-size: .9rem; text-decoration:none; border:1px solid var(--accent); padding:6px 12px; border-radius:999px; display:inline-block; }
   .topnav a:hover { background: var(--accent); color:#fff; }
 </style>
@@ -53,7 +53,10 @@
 <div class="wrap">
   <h1>이상심리학 인터랙티브 퀴즈</h1>
   <p class="lead">4장(외상·해리) · 5장(우울·양극성) · 6장(조현병 스펙트럼) · 7장(성격장애) · 8장(신체증상) — 전반적인 개념 익히기용</p>
-  <div class="topnav"><a href="jokbo.html">📌 족보(기출 정리) 보기</a></div>
+  <div class="topnav">
+    <a href="jokbo-notes.html">📌 족보(기출 정리) 보기</a>
+    <a href="jokbo.html">🎯 족보 퀴즈 풀기</a>
+  </div>
 
   <!-- 설정 화면 -->
   <div id="setup" class="card">

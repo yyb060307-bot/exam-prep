@@ -27,7 +27,7 @@ jobs:
           mkdir -p _site
           cp -r quiz/. _site/
           python3 tools/build_jokbo.py
-          cp jokbo.html 족보.txt _site/
+          cp jokbo-notes.html 족보.txt _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
